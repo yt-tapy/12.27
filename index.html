@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14278b">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>刘昭睿 &amp; 王思淼 · 12.27 · 一周年</title>
+<link rel="icon" href="art/crest.svg">
+<link rel="preload" as="image" href="art/wink-first.webp" fetchpriority="high">
+<link rel="preload" as="image" href="art/wink-small.webp" media="(max-width: 560px)">
+<link rel="preload" as="image" href="art/wink.webp" media="(min-width: 561px)">
+
+<link rel="stylesheet" href="style.css">
+<script src="sequence.js" defer></script>
+<script src="levels.js" defer></script>
+<script src="record.js" defer></script>
+<script src="lights.js" defer></script>
+<script src="scene.js" defer></script>
+<script src="player.js" defer></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" class="defs" aria-hidden="true"><defs>
+<symbol id="i-play" viewBox="0 0 32 32"><path d="M8 5q0-2.2 2-1L28 15q1.6 1 0 2L10 28q-2 1-2-1Z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-pause" viewBox="0 0 32 32"><path d="M10 6V26M22 6V26" stroke-width="4.25"/></symbol>
+<symbol id="i-next" viewBox="0 0 32 32"><path d="M5 7q0-2.1 1.7-1l15 9q1.7 1 0 2l-15 9Q5 27 5 25Z" fill="currentColor" stroke="none"/><path d="M26 6v20" stroke-width="2.4"/></symbol>
+<symbol id="i-again" viewBox="0 0 32 32"><path d="M7 13A10 10 0 1 1 8 23M6 6v8h8" stroke-width="2.4"/></symbol>
+<symbol id="i-speaker" viewBox="0 0 32 32"><path d="M4 12h5l7-6v20l-7-6H4zm17-2q5 6 0 12m4-16q8 10 0 20"/></symbol>
+<symbol id="i-muted" viewBox="0 0 32 32"><path d="M4 12h5l7-6v20l-7-6H4zm17 0 8 8m0-8-8 8"/></symbol>
+<symbol id="i-zoom" viewBox="0 0 32 32"><path d="M5 12V5h7m8 0h7v7m0 8v7h-7m-8 0H5v-7"/></symbol>
+<symbol id="i-shrink" viewBox="0 0 32 32"><path d="M12 5v7H5m15-7v7h7m-7 15v-7h7M5 20h7v7"/></symbol>
+<symbol id="i-album" viewBox="0 0 32 32"><path d="M9 8V4h19v19h-3"/><rect x="4" y="9" width="19" height="19" rx="2"/><path d="m5 25 6-6 3 3 3-3 5 5"/><circle cx="16" cy="15" r="1.2"/></symbol>
+<symbol id="i-heart" viewBox="0 0 32 32"><path d="M16 27S3 19 3 11.8A7 7 0 0 1 16 8.5a7 7 0 0 1 13 3.3C29 19 16 27 16 27z"/></symbol>
+<symbol id="i-x" viewBox="0 0 32 32"><path d="m7 7 18 18M25 7 7 25"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 32 32"><path d="m12 5 11 11-11 11"/></symbol>
+<symbol id="i-download" viewBox="0 0 32 32"><path d="M16 3v18m-7-7 7 7 7-7M5 20v7h22v-7"/></symbol>
+</defs></svg>
+<main id="world" aria-label="刘昭睿和王思淼的一周年唱片">
+  <div id="field" aria-hidden="true"></div>
+  <svg id="ink" preserveAspectRatio="none" viewBox="0 0 1440 900" aria-hidden="true">
+    <path id="thread" d="M-100 94 C118 108 221 181 228 298 C235 410 99 415 110 324 C129 191 339 354 390 555 S990 846 1266 608 Q1510 396 1447 658 C1405 790 1254 749 1322 672 C1415 581 1479 705 1556 742"/>
+    <path id="tail" d="M-80 633 Q153 552 251 683 C334 825 183 796 211 714 Q230 641 408 643 M991 128 Q1237 90 1305 201 Q1354 294 1530 207"/>
+  </svg>
+  <div id="grit" aria-hidden="true"></div>
+  <div id="marks" aria-hidden="true"></div>
+  <div id="deck" aria-hidden="true">
+    <div id="record">
+      <canvas id="disc"></canvas>
+      <canvas id="label"></canvas>
+      <div class="pin"></div>
+    </div>
+    <div id="fan" hidden><div id="backArt"><img alt="" id="road"></div></div>
+    <div id="sleeve">
+      <img id="sketch" src="art/wink-first.webp" fetchpriority="high" alt="">
+      <picture>
+        <source media="(max-width: 560px)" srcset="art/wink-small.webp">
+        <img id="cover" src="art/wink.webp" fetchpriority="high" alt="">
+      </picture>
+      <canvas id="face"></canvas>
+      <div class="varnish"></div>
+    </div>
+  </div>
+  <div id="scene" role="presentation"></div>
+  <div id="dial" role="slider" tabindex="0" aria-label="拖动黑胶唱片，前后转动照片和音乐" aria-valuemax="153" aria-valuemin="0" aria-valuenow="0"></div>
+  
+  <header>
+    <h1>刘昭睿<button id="note" title="查看手写名字" aria-label="查看手写名字的照片"><svg viewBox="0 0 64 60" aria-hidden="true"><path d="M29 52 C-15 11 7 -1 28 19 C38 -8 73 -2 55 22 Q45 30 29 53 L24 58 M28 50 C-14 0 16 1 27 22 C46 -8 67 6 50 24 Q36 37 25 55"/></svg></button>王思淼</h1>
+    <div class="dates"><time>2025.12.27</time><i></i><time>2026.12.27</time></div>
+  </header>
+  <button id="heart" aria-label="查看双蛇拼豆照片" title="双蛇拼豆"><img src="art/crest.svg" alt=""></button>
+  <div class="topTools">
+    <button id="sound" aria-label="静音" aria-pressed="false" title="静音"><svg><use href="#i-speaker"/></svg></button>
+    <button id="full" aria-label="全屏" title="全屏"><svg><use href="#i-zoom"/></svg></button>
+  </div>
+  <div class="player">
+    <div class="track">
+      <div class="meters" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <div><div>不明不白</div><small>Dove鸽子 &amp; Top Barry</small></div>
+    </div>
+    <div class="center">
+      <div class="controls">
+        <button id="prev" aria-label="上一张" title="上一张"><svg class="rev"><use href="#i-next"/></svg></button>
+        <button id="play" aria-label="播放" title="播放"><svg><use href="#i-play"/></svg></button>
+        <button id="next" aria-label="下一张" title="下一张"><svg><use href="#i-next"/></svg></button>
+      </div>
+      <div class="timeline"><span id="elapsed">00:00</span><div class="groove"><canvas id="wave" aria-hidden="true"></canvas><input id="seek" type="range" min="0" max="153.36" step="0.01" value="0" aria-label="播放进度"></div><span>02:33</span></div>
+    </div>
+    <div class="tools">
+      <button id="album" aria-label="查看完整照片" title="查看照片"><svg><use href="#i-album"/></svg></button>
+      <button id="save" aria-label="保存纪念海报" title="纪念海报"><svg><use href="#i-download"/></svg></button>
+    </div>
+  </div>
+  <a id="offline" href="https://music.163.com/song?id=2613047624" rel="noreferrer noopener" target="_blank" hidden>音乐暂不可用 · 网易云音乐 ↗</a>
+</main>
+<dialog id="gallery" aria-label="照片">
+  <div class="room">
+    <button class="close" aria-label="关闭"><svg><use href="#i-x"/></svg></button>
+    <button class="back" aria-label="上一张"><svg class="rev"><use href="#i-arrow"/></svg></button>
+    <div id="frames"></div>
+    <button class="forth" aria-label="下一张"><svg><use href="#i-arrow"/></svg></button>
+    <div class="foot"><span id="frameNo"></span><button id="filmPlay" aria-label="自动放映"><svg><use href="#i-play"/></svg></button></div>
+  </div>
+</dialog>
+<dialog id="poster" aria-label="纪念海报">
+  <div class="room">
+    <button class="close" aria-label="关闭"><svg><use href="#i-x"/></svg></button>
+    <button class="back" aria-label="上一版海报"><svg class="rev"><use href="#i-arrow"/></svg></button>
+    <img id="print" alt="12 月 27 日一周年海报">
+    <button class="forth" aria-label="下一版海报"><svg><use href="#i-arrow"/></svg></button>
+    <a id="download" download="12.27.jpg" title="保存海报" aria-label="保存图片"><svg><use href="#i-download"/></svg></a>
+  </div>
+</dialog>
+<audio id="song" preload="none" src="https://music.163.com/song/media/outer/url?id=2613047624.mp3"></audio>
+</body>
+</html>
+
