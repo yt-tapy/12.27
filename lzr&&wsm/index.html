@@ -339,6 +339,17 @@ function showImage(img,source,preview){
       upgrades.delete(img);
     }
   };
+  const delays=[360,1500];
+  let attempt=0;
+  full.onerror=()=>{
+    if(attempt>=delays.length||upgrades.get(img)!==full)return;
+    const retry=new URL(source,document.baseURI);
+    retry.searchParams.set('retry',String(attempt+1));
+    setTimeout(()=>{
+      const dialog=img.closest('dialog');
+      if(img.isConnected&&(!dialog||dialog.open)&&upgrades.get(img)===full)full.src=retry.href;
+    },delays[attempt++]);
+  };
   full.src=source;
 }
 
