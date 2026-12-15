@@ -60,7 +60,7 @@ function showImage(img,source,preview){
   if(!preview||!window.recordBase){img.src=source;return}
   const full=new Image();
   upgrades.set(img,full);
-  const showPreview=()=>{if(upgrades.get(img)===full)img.src=preview.src};
+  const showPreview=()=>{if(upgrades.get(img)===full)img.src=preview.currentSrc||preview.src};
   if(preview.src)showPreview();
   else preview.addEventListener('load',showPreview,{once:true});
   full.onload=()=>{

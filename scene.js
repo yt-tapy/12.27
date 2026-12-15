@@ -11,7 +11,15 @@ const world=(()=>{
   let dirty=true,lastPage=-1,lastKey='',pulse=0,wave,lastView,lastT=0,started=false;
   let current=[],preview=null,peeling=false,fanOpen=0;
   const hero=$('#cover');
-  printsReady.set(60,hero);hero.onload=hero.onerror=()=>dirty=true;
+  printsReady.set(60,hero);
+  hero.onload=()=>dirty=true;
+  hero.onerror=()=>{
+    // A network error is different from an unsupported format. In both
+    // cases the WebP cover remains available alongside the embedded sketch.
+    hero.parentElement.querySelector('source[type="image/avif"]')?.remove();
+    dirty=true;
+  };
+  if(hero.complete&&!hero.naturalWidth)hero.onerror();
   $('#sketch').addEventListener('load',()=>dirty=true);
   const markerPositions=[
     [15,23,32,-10],[20,22,13,12],[12.7,66,18,7],[80,14,20,-12],[85,19,54,15],[85.2,62,22,9],[87,66,11,17]
@@ -34,7 +42,9 @@ const world=(()=>{
     visualRoom=room;base=top+room*.5;
     ch=small?Math.min(room*.708,w*.89):tall?Math.min(room*.796,w*.829):Math.min(room*.884,w*.545);
     cw=ch*.75;radio=ch*(small?.394:.473);
-    ratio=clamp(Math.min((window.devicePixelRatio||1)*1.15,1380/ch),1,2.4);
+    const density=window.devicePixelRatio||1;
+    ratio=small?clamp(Math.min(density*1.06,1380/ch),1,3.5)
+      :clamp(Math.min(density*1.15,1380/ch),1,2.4);
     length(sleeve,cw,ch);length(record,radio*2,radio*2);
     length(back,cw,ch);
     face.width=Math.round(cw*ratio);face.height=Math.round(ch*ratio);
@@ -43,12 +53,30 @@ const world=(()=>{
   }
   const ready=img=>img?.complete&&img.naturalWidth>0;
   window.addEventListener('sampleloaded',()=>dirty=true);
+  // Match the browser's actual <picture> selection, including embedded browsers.
+  function mobileFormat(){
+    return small&&window.recordBase&&hero.currentSrc.endsWith('.avif');
+  }
+  function detailURL(id,art){
+    if(mobileFormat()){
+      const key=art?artworkFiles[prints.indexOf(id)]:id;
+      return asset('phone/'+key+'.avif');
+    }
+    return art?drawing(id):picture(id);
+  }
   function load(id,art=false,thumb=false){
     const map=art?printsReady:moments,key=thumb?'s'+id:id;
     if(!map.has(key)){
       const img=new Image();img.decoding='async';img.onload=()=>dirty=true;
-      img.onerror=()=>{dirty=true;if(!art&&!thumb&&!window.recordBase)load(id,false,true)};
-      img.src=art?drawing(id):picture(id,thumb);
+      img.onerror=()=>{
+        dirty=true;
+        img.onerror=null;
+        if(!thumb&&!window.localFiles){
+          if(art&&img.src.endsWith('.avif'))img.src=drawing(id);
+          if(!art)img.src=picture(id,true);
+        }
+      };
+      img.src=thumb?picture(id,true):detailURL(id,art);
       map.set(key,img);
       if(!art&&map.size>14)map.delete(map.keys().next().value);
     }
@@ -57,12 +85,11 @@ const world=(()=>{
     return ready(v)?v:null;
   }
   function resolveFrame(id,art=false){
-    const phone=window.recordBase&&small;
     const embedded=sample(id,art);
-    const detail=load(id,art,!art&&phone);
+    const detail=load(id,art);
     if(detail)return detail;
     if(ready(embedded))return embedded;
-    if(!art&&!phone&&!window.localFiles&&!window.recordBase)return load(id,false,true);
+    if(!art&&!window.localFiles&&!window.recordBase)return load(id,false,true);
     return null;
   }
   function prime(i){
@@ -224,7 +251,10 @@ const world=(()=>{
     dial.style.transform='translate('+(x-radio)+'px,'+(y-radio)+'px)';
     fan.hidden=end<.001;
     if(!fan.hidden){
-      if(!road.getAttribute('src')&&!upgrades.has(road))showImage(road,drawing(29),sample(29,true));
+      if(!road.getAttribute('src')&&!upgrades.has(road)){
+        const ride=resolveFrame(29,true);
+        showImage(road,detailURL(29,true),ride||sample(29,true));
+      }
       const X=sx+2*gapX*end,Y=sy+2*gapY*end,a=angle+.113*end;
       transform(back,X,Y,cw,ch,a,scale);
       back.style.opacity=String(Math.min(1,end*4));
@@ -265,5 +295,9 @@ const world=(()=>{
   }
   window.addEventListener('resize',fit);fit();
   document.fonts.ready.then(()=>{fit();dirty=true});
-  return {draw,hit,fit,canvas,peel,release,center:()=>[x,y,radio],pointer:(X,Y)=>{aim=[X/w*2-1,Y/h*2-1]}};
+  function bestPreview(id,art=false){
+    const current=(art?printsReady:moments).get(id);
+    return ready(current)?current:sample(id,art);
+  }
+  return {draw,hit,fit,canvas,peel,release,bestPreview,center:()=>[x,y,radio],pointer:(X,Y)=>{aim=[X/w*2-1,Y/h*2-1]}};
 })();
