@@ -12,6 +12,7 @@ const world=(()=>{
   let current=[],preview=null,peeling=false,fanOpen=0;
   const hero=$('#cover');
   printsReady.set(60,hero);hero.onload=hero.onerror=()=>dirty=true;
+  $('#sketch').addEventListener('load',()=>dirty=true);
   const markerPositions=[
     [15,23,32,-10],[20,22,13,12],[12.7,66,18,7],[80,14,20,-12],[85,19,54,15],[85.2,62,22,9],[87,66,11,17]
   ];
@@ -41,11 +42,12 @@ const world=(()=>{
     pressRecord(radio*2,paper);marks();wave=prepareWaveform();dirty=true;
   }
   const ready=img=>img?.complete&&img.naturalWidth>0;
+  window.addEventListener('sampleloaded',()=>dirty=true);
   function load(id,art=false,thumb=false){
     const map=art?printsReady:moments,key=thumb?'s'+id:id;
     if(!map.has(key)){
       const img=new Image();img.decoding='async';img.onload=()=>dirty=true;
-      img.onerror=()=>{if(!art&&!thumb)load(id,false,true)};
+      img.onerror=()=>{dirty=true;if(!art&&!thumb&&!window.recordBase)load(id,false,true)};
       img.src=art?drawing(id):picture(id,thumb);
       map.set(key,img);
       if(!art&&map.size>14)map.delete(map.keys().next().value);
@@ -54,19 +56,28 @@ const world=(()=>{
     if(!art){map.delete(key);map.set(key,v)}
     return ready(v)?v:null;
   }
+  function resolveFrame(id,art=false){
+    const phone=window.recordBase&&small;
+    const embedded=sample(id,art);
+    const detail=load(id,art,!art&&phone);
+    if(detail)return detail;
+    if(ready(embedded))return embedded;
+    if(!art&&!phone&&!window.localFiles&&!window.recordBase)return load(id,false,true);
+    return null;
+  }
   function prime(i){
     for(const j of [i,i+1,i+2]){
       if(j>=pages.length)continue;
       for(const id of pages[j].ids){
-        if(prints.includes(id))load(id,true);
-        load(id);
+        if(prints.includes(id))resolveFrame(id,true);
+        resolveFrame(id);
       }
     }
   }
   // Position of the subject within the negative space of each original.
   const focal={1:.41,14:.39,16:.69,19:.105,21:.67,22:.49,23:.907,24:.90,27:.994,28:.38,29:.6,30:.37,35:.46,38:.62,41:.31,44:.14,45:.46,46:.32,47:.29,49:.82,62:.43,64:.31,65:.059,68:.6,6:.8,7:1,8:.46,12:.55,17:.01,18:.31,32:.62,40:.53};
   function photograph(id,dx,dy,width,height){
-    const img=load(id)||load(id,false,true);
+    const img=resolveFrame(id);
     if(!img)return false;
     const W=img.naturalWidth,H=img.naturalHeight,k=Math.max(width/W,height/H);
     const sw=width/k,sh=height/k;
@@ -88,7 +99,7 @@ const world=(()=>{
     const page=pages[i],ids=page.ids,id=ids[0],l=ids.length;
     if(l===1){
       if(prints.includes(id)){
-        const art=load(id,true);
+        const art=resolveFrame(id,true);
         if(!art&&id===60&&!hero.complete&&reveal===0)return;
         if(art&&reveal<=.999){
           g.drawImage(art,0,0,750,1000);
@@ -138,11 +149,20 @@ const world=(()=>{
     const multi=pages[i].ids.length===2&&pages[i].end-pages[i].at>2&&age<1.51;
     const key=[i,Math.round(active*230),Math.round(slide*90),multi?Math.round(age*30):0].join('/');
     if(!dirty&&key===lastKey)return;
+    // Commit a whole layout at once. Never clear the previous page or paint
+    // the cream gutters while any of the required panels is still missing.
+    const filled=(page,reveal)=>{
+      const ids=page.ids;
+      return (ids.length===1&&reveal<=.999&&prints.includes(ids[0])&&resolveFrame(ids[0],true))
+        ||ids.every(id=>resolveFrame(id));
+    };
+    if(!filled(pages[i],active))return;
+    const prior=slide<1?state(i-1,pages[i].at-.0001):0;
     lastKey=key;dirty=false;
     g.setTransform(face.width/750,0,0,face.height/1000,0,0);g.clearRect(0,0,750,1000);
     g.imageSmoothingQuality='high';
-    if(slide<1){
-      pageAt(i-1,pages[i].at,state(i-1,pages[i].at-.0001));
+    if(slide<1&&filled(pages[i-1],prior)){
+      pageAt(i-1,pages[i].at,prior);
       g.save();const path=wipe(slide,i%2===0);g.clip(path);
       pageAt(i,t,active);
       g.strokeStyle='#fff1dc';g.lineWidth=14;g.stroke(path);g.restore();
@@ -160,7 +180,7 @@ const world=(()=>{
     last=now;lastT=t;
     const i=indexAt(t);
     if(!started&&!playing&&t===0){
-      if(!window.localFiles)load(60,false,true);
+      if(!window.localFiles&&!window.recordBase)load(60,false,true);
     }else if(lastPage!==i){
       started=true;prime(i);lastPage=i;
     }
@@ -204,7 +224,7 @@ const world=(()=>{
     dial.style.transform='translate('+(x-radio)+'px,'+(y-radio)+'px)';
     fan.hidden=end<.001;
     if(!fan.hidden){
-      if(!road.getAttribute('src'))road.src=drawing(29);
+      if(!road.getAttribute('src')&&!upgrades.has(road))showImage(road,drawing(29),sample(29,true));
       const X=sx+2*gapX*end,Y=sy+2*gapY*end,a=angle+.113*end;
       transform(back,X,Y,cw,ch,a,scale);
       back.style.opacity=String(Math.min(1,end*4));

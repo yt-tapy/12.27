@@ -202,11 +202,13 @@
     frame=mod(frame+offset,roll.length);
     const img=new Image();
     img.alt='合影与生活照片 '+pad(frame+1);
-    img.src=picture(roll[frame],false);
+    showImage(img,picture(roll[frame]),sample(roll[frame]));
     img.style.setProperty('--offset',Math.sign(offset)*80+'px');
     $('#frames').replaceChildren(img);
     $('#frameNo').textContent=pad(frame+1)+'  /  '+roll.length;
-    const ahead=new Image();ahead.src=picture(roll[mod(frame+1,roll.length)],false);
+    if(!window.recordBase){
+      const ahead=new Image();ahead.src=picture(roll[mod(frame+1,roll.length)],false);
+    }
   }
   function openPhoto(id){
     frame=Math.max(0,roll.indexOf(id));photo(0);
@@ -223,7 +225,8 @@
   function print(delta){
     printNo=mod(printNo+delta,prints.length);
     const file=asset('art/1227-'+(printNo+1)+'.jpg');
-    $('#print').src=file;$('#download').href=file;$('#download').download='12.27-'+(printNo+1)+'.jpg';
+    showImage($('#print'),file,sample(prints[printNo],true));
+    $('#download').href=file;$('#download').download='12.27-'+(printNo+1)+'.jpg';
   }
   function openPrint(id){
     printNo=Math.max(0,prints.indexOf(id));print(0);poster.showModal();

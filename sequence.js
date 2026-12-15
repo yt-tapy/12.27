@@ -29,9 +29,45 @@ const indexAt=t=>{
   for(let i=pages.length-1;i>0;i--)if(t>=pages[i].at)return i;
   return 0;
 };
-const fileBase=document.currentScript.src;
-const asset=path=>new URL(path,fileBase).href;
+const asset=path=>window.localFiles?.[path]||(window.recordBase||'')+path;
 const picture=(id,thumb=false)=>asset('photos/'+id+(thumb?'s':'')+'.webp');
 const drawing=id=>asset('art/'+artworkFiles[prints.indexOf(id)]+'.webp');
 const reduced=matchMedia('(prefers-reduced-motion:reduce)');
 const tau=2*Math.PI;
+
+// The web build streams compact copies in play order within the HTML itself.
+// The separate offline build already has full-resolution data URIs.
+const samples=new Map();
+function receiveSamples(batch){
+  for(const [key,src] of Object.entries(batch)){
+    const img=samples.get(key)||new Image();
+    samples.set(key,img);
+    img.onload=()=>window.dispatchEvent(new Event('sampleloaded'));
+    img.src=src;
+  }
+}
+function sample(id,art=false){
+  if(art&&id===60)return $('#sketch');
+  if(!window.recordBase)return null;
+  const key=(art?'a':'')+id;
+  if(!samples.has(key))samples.set(key,new Image());
+  return samples.get(key);
+}
+// A delayed download must not replace a more recently selected photo.
+const upgrades=new WeakMap();
+function showImage(img,source,preview){
+  upgrades.delete(img);
+  if(!preview||!window.recordBase){img.src=source;return}
+  const full=new Image();
+  upgrades.set(img,full);
+  const showPreview=()=>{if(upgrades.get(img)===full)img.src=preview.src};
+  if(preview.src)showPreview();
+  else preview.addEventListener('load',showPreview,{once:true});
+  full.onload=()=>{
+    if(upgrades.get(img)===full){
+      img.src=full.src;
+      upgrades.delete(img);
+    }
+  };
+  full.src=source;
+}
